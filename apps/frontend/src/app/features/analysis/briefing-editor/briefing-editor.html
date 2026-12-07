@@ -1,0 +1,39 @@
+
+<section class="briefing">
+  <div class="briefing__intro">
+    <span class="eyebrow">COUNTRY & REGIONAL INTELLIGENCE</span>
+    <h1>Understand a market. Make a better decision.</h1>
+    <p>
+      Describe the country, region, or business question you want to explore.
+      We'll help structure the analysis around your priorities.
+    </p>
+  </div>
+
+  <form class="briefing__form" (ngSubmit)="onSubmit()">
+    <label for="briefing">What would you like to analyze?</label>
+
+    <textarea
+      id="briefing"
+      name="briefing"
+      [(ngModel)]="briefing"
+      [disabled]="disabled"
+      placeholder="Example: Evaluate the opportunities and risks of expanding our SaaS business into the Romanian market. Focus on market potential, competition, regulation, and the business environment."
+      rows="7"
+      required
+    ></textarea>
+
+    <div class="briefing__footer">
+      <span class="briefing__hint">
+        Be as specific as possible. You can refine the analysis priorities next.
+      </span>
+
+      <button
+        type="submit"
+        [disabled]="disabled || !briefing.trim()"
+      >
+        Analyze briefing
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </form>
+</section>

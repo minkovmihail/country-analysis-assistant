@@ -1,0 +1,81 @@
+
+<main class="analysis-page">
+  <header class="analysis-page__header">
+    <a class="brand" href="/" aria-label="Country analysis assistant home">
+      <span class="brand__mark">C</span>
+      <span>Country Analysis Assistant</span>
+    </a>
+    <span class="header-label">AI-POWERED MARKET INTELLIGENCE</span>
+  </header>
+
+  <div class="analysis-page__content">
+    <app-briefing-editor
+      [disabled]="facade.state().status === 'running'"
+      (analyze)="onAnalyze($event)"
+    />
+
+    @if (facade.state().status === 'running') {
+      <section class="activity" aria-live="polite">
+        <div class="activity__heading">
+          <div>
+            <span class="eyebrow">ANALYSIS IN PROGRESS</span>
+            <h2>Working on your analysis</h2>
+          </div>
+
+          <button type="button" class="cancel-button" (click)="cancelAnalysis()">
+            Cancel
+          </button>
+        </div>
+
+        @for (step of facade.state().steps; track step.stepId) {
+          <div class="activity__step">
+            <span
+              class="step-indicator"
+              [class.step-indicator--complete]="step.status === 'completed'"
+            >
+              {{ step.status === 'completed' ? '✓' : '…' }}
+            </span>
+
+            <div>
+              <strong>{{ step.label }}</strong>
+              @if (step.summary) {
+                <p>{{ step.summary }}</p>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    @if (facade.state().stage === 'priorities') {
+      <section class="priorities">
+        <span class="eyebrow">NEXT STEP</span>
+        <h2>Review your analysis priorities</h2>
+        <p>These are the areas identified from your briefing.</p>
+
+        @for (priority of facade.state().priorities; track priority.id) {
+          <div class="priority">
+            <span class="priority__number"></span>
+            <span>{{ priority.text }}</span>
+          </div>
+        }
+      </section>
+    }
+
+    @if (facade.state().status === 'completed') {
+      <p class="success-message" role="status">
+        Analysis completed. Review the proposed priorities above.
+      </p>
+    }
+
+    @if (facade.state().error) {
+      <div class="error-message" role="alert">
+        {{ facade.state().error }}
+      </div>
+    }
+  </div>
+
+  <footer class="analysis-page__footer">
+    Country Analysis Assistant · Powered by local AI
+  </footer>
+</main>
