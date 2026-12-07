@@ -8,7 +8,7 @@
 /apps/frontend/.vscode/
 
 # Node modules and dependency files
-/apps/frontend/node_modules/
+/node_modules/
 
 # Environment files
 /.env
