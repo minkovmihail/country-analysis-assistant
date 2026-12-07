@@ -1,0 +1,65 @@
+
+<section class="review">
+  <div class="review__intro">
+    <span class="eyebrow">YOUR ANALYSIS FRAMEWORK</span>
+    <h2>Review your priorities</h2>
+    <p>
+      Refine the proposed focus areas. You can edit or remove any priority
+      before approving the analysis framework.
+    </p>
+  </div>
+
+  <div class="review__list">
+    @for (priority of priorities; track priority.id; let i = $index) {
+      <div class="priority">
+        <span class="priority__number">{{ i + 1 }}</span>
+
+        <div class="priority__content">
+          <label [for]="'priority-' + priority.id">
+            Priority {{ i + 1 }}
+          </label>
+
+          <input
+            [id]="'priority-' + priority.id"
+            type="text"
+            [value]="priority.text"
+            [disabled]="disabled"
+            (change)="onTextChange(priority.id, $event)"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="priority__remove"
+          [disabled]="disabled"
+          [attr.aria-label]="'Remove priority ' + (i + 1)"
+          (click)="remove.emit(priority.id)"
+        >
+          Remove
+        </button>
+      </div>
+    } @empty {
+      <p class="review__empty">
+        No priorities remain. You need to add at least one priority before
+        continuing.
+      </p>
+    }
+  </div>
+
+  <div class="review__footer">
+    <span>
+      {{ priorities.length }} {{ priorities.length === 1 ? 'priority' : 'priorities' }}
+    </span>
+
+    <button
+      type="button"
+      class="review__approve"
+      [disabled]="disabled || priorities.length === 0 ||
+        priorities.some(p => !p.text.trim())"
+      (click)="onApprove()"
+    >
+      Approve priorities
+      <span aria-hidden="true">→</span>
+    </button>
+  </div>
+</section>

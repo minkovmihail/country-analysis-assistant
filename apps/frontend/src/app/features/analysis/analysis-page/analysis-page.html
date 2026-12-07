@@ -22,7 +22,7 @@
             <h2>Working on your analysis</h2>
           </div>
 
-          <button type="button" class="cancel-button" (click)="cancelAnalysis()">
+          <button type="button" class="cancel-button" (click)="cancelRun()">
             Cancel
           </button>
         </div>
@@ -48,10 +48,22 @@
     }
 
     @if (facade.state().stage === 'priorities') {
+      <app-priorities-review
+        [priorities]="facade.state().priorities"
+        (update)="onPriorityUpdate($event)"
+        (remove)="onPriorityRemove($event)"
+        (approve)="onApprovePriorities()"
+      />
+    }
+
+
+    @if (facade.state().stage === 'recommendations') {
       <section class="priorities">
-        <span class="eyebrow">NEXT STEP</span>
-        <h2>Review your analysis priorities</h2>
-        <p>These are the areas identified from your briefing.</p>
+        <span class="eyebrow">PRIORITIES APPROVED</span>
+        <h2>Your analysis framework is ready</h2>
+        <p>
+          These are the focus areas approved for your analysis.
+        </p>
 
         @for (priority of facade.state().priorities; track priority.id) {
           <div class="priority">
@@ -59,14 +71,30 @@
             <span>{{ priority.text }}</span>
           </div>
         }
+
+        @if (facade.state().messages.length === 0 &&
+            facade.state().status !== 'running') {
+          <button
+            type="button"
+            class="generate-button"
+            (click)="generateRecommendations()"
+          >
+            Generate recommendations
+            <span aria-hidden="true">→</span>
+          </button>
+        }
       </section>
+
+      @for (message of facade.state().messages; track $index) {
+        @if (message.role === 'assistant') {
+          <article class="report" aria-label="Generated recommendations">
+            <span class="eyebrow">AI-GENERATED ANALYSIS</span>
+            <div class="report__content">{{ message.content }}</div>
+          </article>
+        }
+      }
     }
 
-    @if (facade.state().status === 'completed') {
-      <p class="success-message" role="status">
-        Analysis completed. Review the proposed priorities above.
-      </p>
-    }
 
     @if (facade.state().error) {
       <div class="error-message" role="alert">

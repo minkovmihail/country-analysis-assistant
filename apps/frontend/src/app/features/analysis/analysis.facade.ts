@@ -1,6 +1,7 @@
 
-import { Injectable, signal, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import type {
+  ConversationMessage,
   Priority,
   StreamEvent,
 } from '../../core/models/api.models';
@@ -57,19 +58,12 @@ export class AnalysisFacade {
         { runId, briefing },
         controller.signal,
       )) {
-        if (event.runId !== runId) {
-          throw new Error('Received an event for an unexpected run.');
-        }
-
+        this.ensureCurrentRun(controller, runId);
         this.handleAnalysisEvent(event);
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        this.setError(
-          error instanceof Error
-            ? error.message
-            : 'The analysis could not be completed.',
-        );
+        this.setError(this.errorMessage(error, 'The analysis failed.'));
       }
     } finally {
       if (this.abortController === controller) {
@@ -78,7 +72,37 @@ export class AnalysisFacade {
     }
   }
 
-  cancelAnalysis(): void {
+  async generateRecommendations(): Promise<void> {
+    const state = this._state();
+
+    if (state.stage !== 'recommendations' || state.status === 'running') {
+      return;
+    }
+
+    await this.runGeneration(state.messages);
+  }
+
+  async askFollowUp(question: string): Promise<void> {
+    const state = this._state();
+    const content = question.trim();
+
+    if (
+      !content ||
+      state.stage !== 'recommendations' ||
+      state.status === 'running'
+    ) {
+      return;
+    }
+
+    const messages: ConversationMessage[] = [
+      ...state.messages,
+      { role: 'user', content },
+    ];
+
+    await this.runGeneration(messages);
+  }
+
+  cancelRun(): void {
     this.abortController?.abort();
     this.abortController = null;
 
@@ -128,6 +152,13 @@ export class AnalysisFacade {
     }));
   }
 
+  approvePriorities(): void {
+    this._state.update((state) => ({
+      ...state,
+      stage: 'recommendations',
+    }));
+  }
+
   setError(message: string): void {
     this._state.update((state) => ({
       ...state,
@@ -137,9 +168,54 @@ export class AnalysisFacade {
   }
 
   reset(): void {
-    this.abortController?.abort();
-    this.abortController = null;
+    this.cancelRun();
     this._state.set(initialState);
+  }
+
+  private async runGeneration(
+    messages: ConversationMessage[],
+  ): Promise<void> {
+    const runId = crypto.randomUUID();
+    const controller = new AbortController();
+
+    this.abortController?.abort();
+    this.abortController = controller;
+
+    const request = {
+      runId,
+      briefing: this._state().briefing,
+      priorities: this._state().priorities,
+      messages,
+    };
+
+    this._state.update((state) => ({
+      ...state,
+      status: 'running',
+      messages,
+      error: null,
+      runId,
+    }));
+
+    try {
+      for await (const event of this.sseClient.stream(
+        '/api/generate',
+        request,
+        controller.signal,
+      )) {
+        this.ensureCurrentRun(controller, runId);
+        this.handleGenerationEvent(event);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        this.setError(
+          this.errorMessage(error, 'The recommendations could not be generated.'),
+        );
+      }
+    } finally {
+      if (this.abortController === controller) {
+        this.abortController = null;
+      }
+    }
   }
 
   private handleAnalysisEvent(event: StreamEvent): void {
@@ -232,6 +308,75 @@ export class AnalysisFacade {
           `Unexpected event during analysis: ${event.type}`,
         );
     }
+  }
+
+  private handleGenerationEvent(event: StreamEvent): void {
+    const payload = this.asRecord(event.payload);
+
+    switch (event.type) {
+      case 'response.delta': {
+        if (typeof payload['text'] !== 'string' || !payload['text']) {
+          throw new Error('Invalid response.delta event.');
+        }
+
+        this._state.update((state) => {
+          const messages = [...state.messages];
+          const lastMessage = messages[messages.length - 1];
+
+          if (lastMessage?.role === 'assistant') {
+            messages[messages.length - 1] = {
+              ...lastMessage,
+              content: lastMessage.content + payload['text'],
+            };
+          } else {
+            messages.push({
+              role: 'assistant',
+              content: payload['text'] as string,
+            });
+          }
+
+          return { ...state, messages };
+        });
+        break;
+      }
+
+      case 'run.completed':
+        this._state.update((state) => ({
+          ...state,
+          status: 'completed',
+        }));
+        break;
+
+      case 'run.failed':
+        this.setError(
+          typeof payload['message'] === 'string'
+            ? payload['message']
+            : 'The recommendations could not be generated.',
+        );
+        break;
+
+      default:
+        throw new Error(
+          `Unexpected event during generation: ${event.type}`,
+        );
+    }
+  }
+
+  private ensureCurrentRun(
+    controller: AbortController,
+    runId: string,
+  ): void {
+    if (
+      controller.signal.aborted ||
+      this.abortController !== controller ||
+      this._state().runId !== runId
+    ) {
+      throw new DOMException('The run is no longer active.', 'AbortError');
+    }
+  }
+
+  private errorMessage(error: unknown, fallback: string): string {
+    return error instanceof Error ? error.message : fallback;
   }
 
   private asRecord(value: unknown): Record<string, unknown> {
