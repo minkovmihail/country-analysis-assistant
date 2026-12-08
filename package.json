@@ -12,6 +12,7 @@
     "dev:backend": "npm run dev --workspace=@country-analysis/backend",
     "build:backend": "npm run build --workspace=@country-analysis/backend",
     "start:backend": "npm run start --workspace=@country-analysis/backend",
-    "typecheck:backend": "npm run typecheck --workspace=@country-analysis/backend"
+    "typecheck:backend": "npm run typecheck --workspace=@country-analysis/backend",
+    "test:backend": "npm run test --workspace=@country-analysis/backend"
   }
 }
