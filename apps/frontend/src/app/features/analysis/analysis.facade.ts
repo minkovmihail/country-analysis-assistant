@@ -79,27 +79,7 @@ export class AnalysisFacade {
       return;
     }
 
-    await this.runGeneration(state.messages);
-  }
-
-  async askFollowUp(question: string): Promise<void> {
-    const state = this._state();
-    const content = question.trim();
-
-    if (
-      !content ||
-      state.stage !== 'recommendations' ||
-      state.status === 'running'
-    ) {
-      return;
-    }
-
-    const messages: ConversationMessage[] = [
-      ...state.messages,
-      { role: 'user', content },
-    ];
-
-    await this.runGeneration(messages);
+    await this.runGeneration([]);
   }
 
   cancelRun(): void {
@@ -109,6 +89,7 @@ export class AnalysisFacade {
     this._state.update((state) => ({
       ...state,
       status: 'idle',
+      messages: [],
       error: null,
     }));
   }

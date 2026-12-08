@@ -10,7 +10,7 @@ interface AppOptions {
 export function buildApp({ llmProvider }: AppOptions) {
   const app = Fastify({ logger: true });
 
-  app.register(analysisRoutes);
+  app.register(analysisRoutes, { llmProvider });
   app.register(generationRoutes, { llmProvider });
 
   return app;

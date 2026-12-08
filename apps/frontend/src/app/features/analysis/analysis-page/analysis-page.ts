@@ -3,11 +3,12 @@ import { Component, inject } from '@angular/core';
 import { AnalysisFacade } from '../analysis.facade';
 import { BriefingEditor } from '../briefing-editor/briefing-editor';
 import { PrioritiesReview } from '../priorities-review/priorities-review';
+import { MarkdownPipe } from '../../../core/pipes/markdown.pipe';
 
 @Component({
   selector: 'app-analysis-page',
   standalone: true,
-  imports: [BriefingEditor, PrioritiesReview],
+  imports: [BriefingEditor, PrioritiesReview, MarkdownPipe],
   templateUrl: './analysis-page.html',
   styleUrl: './analysis-page.scss',
 })

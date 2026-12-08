@@ -89,7 +89,10 @@
         @if (message.role === 'assistant') {
           <article class="report" aria-label="Generated recommendations">
             <span class="eyebrow">AI-GENERATED ANALYSIS</span>
-            <div class="report__content">{{ message.content }}</div>
+            <div
+              class="report__content"
+              [innerHTML]="message.content | markdown"
+            ></div>
           </article>
         }
       }
