@@ -3,9 +3,14 @@ export interface LlmMessage {
   content: string;
 }
 
+export interface LlmGenerationStats {
+  completionTokens: number;
+  generationDurationMs: number;
+}
+
 export interface LlmProvider {
   streamChat(
     messages: LlmMessage[],
     signal: AbortSignal,
-  ): AsyncIterable<string>;
+  ): AsyncGenerator<string, LlmGenerationStats, void>;
 }

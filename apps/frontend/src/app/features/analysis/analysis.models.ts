@@ -31,4 +31,11 @@ export interface AnalysisState {
   messages: ConversationMessage[];
   error: string | null;
   runId: string | null;
+  generationStats: GenerationStats | null;
+}
+
+export interface GenerationStats {
+  completionTokens: number;
+  generationDurationMs: number;
+  tokensPerSecond: number;
 }

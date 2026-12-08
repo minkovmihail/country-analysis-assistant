@@ -96,6 +96,19 @@
           </article>
         }
       }
+
+      @if (facade.state().generationStats; as stats) {
+        <div class="generation-stats">
+          <span>
+            <strong>{{ stats.tokensPerSecond }}</strong> tokens/s
+          </span>
+          <span>{{ stats.completionTokens }} tokens generated</span>
+          <span>
+            {{ (stats.generationDurationMs / 1000).toFixed(1) }}s generation time
+          </span>
+        </div>
+      }
+
     }
 
 

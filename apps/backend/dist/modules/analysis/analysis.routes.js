@@ -1,7 +1,8 @@
 import { analyzeRequestSchema } from './analysis.schemas.js';
+//import { runAnalysis } from './analysis.service.js';
 import { runMockAnalysis } from './analysis.service.js';
 import { createSseWriter } from '../../shared/sse/sse-writer.js';
-export async function analysisRoutes(app) {
+export async function analysisRoutes(app, _options) {
     app.post('/api/analyze', async (request, reply) => {
         const result = analyzeRequestSchema.safeParse(request.body);
         if (!result.success) {
@@ -21,6 +22,12 @@ export async function analysisRoutes(app) {
         const writer = createSseWriter(reply, runId);
         try {
             await runMockAnalysis(writer.send, writer.signal);
+            // await runAnalysis(
+            //   result.data,
+            //   _options.llmProvider,
+            //   writer.send,
+            //   writer.signal,
+            // );
         }
         catch (error) {
             if (!writer.signal.aborted) {

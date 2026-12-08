@@ -251,3 +251,20 @@
   overflow-wrap: anywhere;
 }
 
+.generation-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 13px;
+
+  strong {
+    color: #263d70;
+    font-size: 18px;
+    font-weight: 700;
+  }
+}
+

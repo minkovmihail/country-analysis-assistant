@@ -6,7 +6,10 @@ import type {
   StreamEvent,
 } from '../../core/models/api.models';
 import { SseClientService } from '../../core/services/sse-client.service';
-import type { AnalysisState } from './analysis.models';
+import type {
+  AnalysisState,
+  GenerationStats,
+} from './analysis.models';
 
 const initialState: AnalysisState = {
   stage: 'briefing',
@@ -17,6 +20,7 @@ const initialState: AnalysisState = {
   messages: [],
   error: null,
   runId: null,
+  generationStats: null,
 };
 
 @Injectable({
@@ -104,6 +108,7 @@ export class AnalysisFacade {
       messages: [],
       error: null,
       runId,
+      generationStats: null,
     }));
   }
 
@@ -175,6 +180,7 @@ export class AnalysisFacade {
       messages,
       error: null,
       runId,
+      generationStats: null,
     }));
 
     try {
@@ -321,12 +327,32 @@ export class AnalysisFacade {
         break;
       }
 
-      case 'run.completed':
+      case 'run.completed': {
+        const stats = payload as Partial<GenerationStats>;
+
+        if (
+          typeof stats.completionTokens !== 'number' ||
+          typeof stats.generationDurationMs !== 'number' ||
+          typeof stats.tokensPerSecond !== 'number' ||
+          !Number.isFinite(stats.completionTokens) ||
+          !Number.isFinite(stats.generationDurationMs) ||
+          !Number.isFinite(stats.tokensPerSecond)
+        ) {
+          throw new Error('Invalid generation statistics.');
+        }
+
         this._state.update((state) => ({
           ...state,
           status: 'completed',
+          generationStats: {
+            completionTokens: stats.completionTokens || 0,
+            generationDurationMs: stats.generationDurationMs || 0,
+            tokensPerSecond: stats.tokensPerSecond || 0,
+          },
         }));
+
         break;
+      }
 
       case 'run.failed':
         this.setError(

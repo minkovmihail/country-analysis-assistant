@@ -1,5 +1,9 @@
 
-import type { LlmMessage, LlmProvider } from './llm.provider.js';
+import type {
+  LlmGenerationStats,
+  LlmMessage,
+  LlmProvider,
+} from './llm.provider.js';
 
 interface OllamaChatChunk {
   message?: {
@@ -7,6 +11,8 @@ interface OllamaChatChunk {
   };
   done?: boolean;
   error?: string;
+  eval_count?: number;
+  eval_duration?: number;
 }
 
 export class OllamaProvider implements LlmProvider {
@@ -18,7 +24,7 @@ export class OllamaProvider implements LlmProvider {
   async *streamChat(
     messages: LlmMessage[],
     signal: AbortSignal,
-  ): AsyncIterable<string> {
+  ): AsyncGenerator<string, LlmGenerationStats, void> {
     const response = await fetch(`${this.baseUrl}/api/chat`, {
       method: 'POST',
       headers: {
@@ -33,9 +39,7 @@ export class OllamaProvider implements LlmProvider {
     });
 
     if (!response.ok) {
-      throw new Error(
-        `Ollama request failed: HTTP ${response.status}`,
-      );
+      throw new Error(`Ollama request failed: HTTP ${response.status}`);
     }
 
     if (!response.body) {
@@ -47,6 +51,37 @@ export class OllamaProvider implements LlmProvider {
 
     let buffer = '';
     let receivedDone = false;
+    let generationStats: LlmGenerationStats | null = null;
+
+    const processLine = (line: string): string | undefined => {
+      const chunk = JSON.parse(line) as OllamaChatChunk;
+
+      if (chunk.error) {
+        throw new Error(chunk.error);
+      }
+
+      if (chunk.done) {
+        receivedDone = true;
+
+        if (
+          typeof chunk.eval_count !== 'number' ||
+          !Number.isInteger(chunk.eval_count) ||
+          chunk.eval_count < 0 ||
+          typeof chunk.eval_duration !== 'number' ||
+          !Number.isFinite(chunk.eval_duration) ||
+          chunk.eval_duration <= 0
+        ) {
+          throw new Error('Ollama returned invalid generation statistics.');
+        }
+
+        generationStats = {
+          completionTokens: chunk.eval_count,
+          generationDurationMs: chunk.eval_duration / 1_000_000,
+        };
+      }
+
+      return chunk.message?.content;
+    };
 
     try {
       while (true) {
@@ -63,17 +98,7 @@ export class OllamaProvider implements LlmProvider {
           buffer = buffer.slice(newlineIndex + 1);
 
           if (line) {
-            const chunk = JSON.parse(line) as OllamaChatChunk;
-
-            if (chunk.error) {
-              throw new Error(chunk.error);
-            }
-
-            if (chunk.done) {
-                receivedDone = true;
-            }
-
-            const content = chunk.message?.content;
+            const content = processLine(line);
 
             if (content) {
               yield content;
@@ -84,30 +109,21 @@ export class OllamaProvider implements LlmProvider {
         }
       }
 
-      // Process a final line if the stream ended without a newline.
       buffer += decoder.decode();
 
       if (buffer.trim()) {
-        const chunk = JSON.parse(buffer) as OllamaChatChunk;
-
-        if (chunk.error) {
-          throw new Error(chunk.error);
-        }
-
-        if (chunk.done) {
-            receivedDone = true;
-        }
-
-        const content = chunk.message?.content;
+        const content = processLine(buffer.trim());
 
         if (content) {
           yield content;
         }
-
-        if (!receivedDone) {
-            throw new Error('Ollama stream ended before completion.');
-        }
       }
+
+      if (!receivedDone || !generationStats) {
+        throw new Error('Ollama stream ended before completion.');
+      }
+
+      return generationStats;
     } finally {
       reader.releaseLock();
     }

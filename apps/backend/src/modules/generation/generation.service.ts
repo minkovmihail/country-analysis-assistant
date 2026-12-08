@@ -1,8 +1,12 @@
+
 import type {
   GenerateRequest,
   StreamEvent,
 } from '../../shared/types/api.js';
-import type { LlmProvider, LlmMessage } from '../../providers/llm.provider.js';
+import type {
+  LlmProvider,
+  LlmMessage,
+} from '../../providers/llm.provider.js';
 
 type SendEvent = <T>(
   type: StreamEvent['type'],
@@ -42,14 +46,31 @@ Requirements:
     ...request.messages,
   ];
 
-  let hasContent = false;
+  const iterator = provider.streamChat(messages, signal);
 
-  for await (const chunk of provider.streamChat(messages, signal)) {
+  let hasContent = false;
+  let hasNonWhitespaceContent = false;
+  let generationStats;
+
+  while (true) {
+    const result = await iterator.next();
+
     if (signal.aborted) return;
+
+    if (result.done) {
+      generationStats = result.value;
+      break;
+    }
+
+    const chunk = result.value;
 
     if (!chunk) continue;
 
     hasContent = true;
+
+    if (chunk.trim()) {
+      hasNonWhitespaceContent = true;
+    }
 
     const sent = await send('response.delta', { text: chunk });
 
@@ -58,9 +79,17 @@ Requirements:
 
   if (signal.aborted) return;
 
-  if (!hasContent) {
+  if (!hasContent || !hasNonWhitespaceContent) {
     throw new Error('The model returned an empty response.');
   }
 
-  await send('run.completed', {});
+  const tokensPerSecond =
+    generationStats.completionTokens /
+    (generationStats.generationDurationMs / 1000);
+
+  await send('run.completed', {
+    completionTokens: generationStats.completionTokens,
+    generationDurationMs: generationStats.generationDurationMs,
+    tokensPerSecond: Number(tokensPerSecond.toFixed(1)),
+  });
 }

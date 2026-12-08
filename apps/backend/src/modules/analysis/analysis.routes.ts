@@ -1,7 +1,8 @@
 
 import type { FastifyInstance } from 'fastify';
 import { analyzeRequestSchema } from './analysis.schemas.js';
-import { runAnalysis } from './analysis.service.js';
+//import { runAnalysis } from './analysis.service.js';
+import { runMockAnalysis } from './analysis.service.js';
 import { createSseWriter } from '../../shared/sse/sse-writer.js';
 import type { LlmProvider } from '../../providers/llm.provider.js';
 
@@ -11,7 +12,7 @@ interface AnalysisRouteOptions {
 
 export async function analysisRoutes(
   app: FastifyInstance,
-  options: AnalysisRouteOptions,
+  _options: AnalysisRouteOptions,
 ) {
   app.post('/api/analyze', async (request, reply) => {
     const result = analyzeRequestSchema.safeParse(request.body);
@@ -37,13 +38,13 @@ export async function analysisRoutes(
     const writer = createSseWriter(reply, runId);
 
     try {
-      //await runMockAnalysis(writer.send, writer.signal);
-      await runAnalysis(
-        result.data,
-        options.llmProvider,
-        writer.send,
-        writer.signal,
-      );
+      await runMockAnalysis(writer.send, writer.signal);
+      // await runAnalysis(
+      //   result.data,
+      //   _options.llmProvider,
+      //   writer.send,
+      //   writer.signal,
+      // );
     } catch (error) {
       if (!writer.signal.aborted) {
         app.log.error(error);
