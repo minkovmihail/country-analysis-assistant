@@ -1,3 +1,4 @@
+@use 'colors' as *;
 
 :host {
   display: block;
@@ -15,7 +16,7 @@
   .eyebrow {
     display: inline-block;
     margin-bottom: 16px;
-    color: #64748b;
+    color: $color-text-muted;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -24,7 +25,7 @@
   h1 {
     max-width: 680px;
     margin: 0 0 16px;
-    color: #172033;
+    color: $color-text;
     font-size: clamp(32px, 5vw, 48px);
     line-height: 1.12;
     letter-spacing: -0.04em;
@@ -33,7 +34,7 @@
   p {
     max-width: 620px;
     margin: 0;
-    color: #64748b;
+    color: $color-text-muted;
     font-size: 16px;
     line-height: 1.7;
   }
@@ -41,15 +42,15 @@
 
 .briefing__form {
   padding: 28px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid $color-border;
   border-radius: 16px;
-  background: #ffffff;
+  background: $color-surface;
   box-shadow: 0 8px 30px rgb(15 23 42 / 4%);
 
   label {
     display: block;
     margin-bottom: 12px;
-    color: #172033;
+    color: $color-text;
     font-size: 14px;
     font-weight: 650;
   }
@@ -60,27 +61,27 @@
     box-sizing: border-box;
     resize: vertical;
     padding: 16px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid $color-border-strong;
     border-radius: 10px;
     outline: none;
-    color: #172033;
-    background: #ffffff;
+    color: $color-text;
+    background: $color-surface;
     font: inherit;
     font-size: 14px;
     line-height: 1.7;
     transition: border-color 150ms, box-shadow 150ms;
 
     &::placeholder {
-      color: #94a3b8;
+      color: $color-text-subtle;
     }
 
     &:focus {
-      border-color: #647fca;
+      border-color: $color-accent;
       box-shadow: 0 0 0 3px rgb(100 127 202 / 12%);
     }
 
     &:disabled {
-      background: #f8fafc;
+      background: $color-bg-page;
       cursor: not-allowed;
     }
   }
@@ -95,7 +96,7 @@
 
   .briefing__hint {
     max-width: 380px;
-    color: #64748b;
+    color: $color-text-muted;
     font-size: 12px;
     line-height: 1.6;
   }
@@ -109,8 +110,8 @@
     padding: 12px 20px;
     border: 0;
     border-radius: 9px;
-    color: #ffffff;
-    background: #263d70;
+    color: $color-surface;
+    background: $color-primary;
     font: inherit;
     font-size: 14px;
     font-weight: 600;
@@ -118,7 +119,7 @@
     transition: background 150ms;
 
     &:hover:not(:disabled) {
-      background: #1c2f59;
+      background: $color-primary-hover;
     }
 
     &:disabled {

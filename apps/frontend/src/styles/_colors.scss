@@ -1,0 +1,67 @@
+// ---------------------------------------------------------------------------
+// Centralized color tokens (semantic, role-based).
+//
+// Consolidates the palette that was previously hardcoded in the analysis
+// feature components. Each token maps to its original value:
+//
+// Surfaces & borders
+//   $color-bg-page          #f8fafc  page background
+//   $color-surface          #ffffff  cards, header/footer, on-primary text
+//   $color-surface-muted    #f1f5f9  subtle fills and divider borders
+//   $color-border           #e2e8f0  standard borders
+//   $color-border-strong    #cbd5e1  input and secondary-button borders
+//
+// Text (descending emphasis)
+//   $color-text             #172033  headings
+//   $color-text-secondary   #334155  body copy
+//   $color-text-tertiary    #475569  secondary button labels
+//   $color-text-muted        #64748b  labels, eyebrows, descriptions
+//   $color-text-subtle      #94a3b8  placeholders, footer text
+//
+// Brand
+//   $color-primary          #263d70  primary actions
+//   $color-primary-hover    #1c2f59  primary hover state
+//   $color-accent           #647fca  focus rings, priority dot
+//   $color-accent-text      #344c7e  priority badge label
+//   $color-accent-bg        #edf2fb  priority badge fill
+//
+// Status
+//   $color-success-text     #166534  success text
+//   $color-success-bg       #dcfce7  completed step indicator
+//   $color-success-bg-soft  #f0fdf4  success message banner
+//   $color-error-text       #991b1b  error text
+//   $color-error-bg         #fef2f2  error banner, destructive hover
+//   $color-danger           #b45353  destructive action text
+//
+// Box-shadow alpha values (rgb(15 23 42 / 4%) card shadow,
+// rgb(100 127 202 / 12%) focus ring) are left inline at the usage sites.
+// ---------------------------------------------------------------------------
+
+// Surfaces & borders
+$color-bg-page: #f8fafc;
+$color-surface: #ffffff;
+$color-surface-muted: #f1f5f9;
+$color-border: #e2e8f0;
+$color-border-strong: #cbd5e1;
+
+// Text
+$color-text: #172033;
+$color-text-secondary: #334155;
+$color-text-tertiary: #475569;
+$color-text-muted: #64748b;
+$color-text-subtle: #94a3b8;
+
+// Brand
+$color-primary: #263d70;
+$color-primary-hover: #1c2f59;
+$color-accent: #647fca;
+$color-accent-text: #344c7e;
+$color-accent-bg: #edf2fb;
+
+// Status
+$color-success-text: #166534;
+$color-success-bg: #dcfce7;
+$color-success-bg-soft: #f0fdf4;
+$color-error-text: #991b1b;
+$color-error-bg: #fef2f2;
+$color-danger: #b45353;

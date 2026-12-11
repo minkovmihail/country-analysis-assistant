@@ -1,3 +1,4 @@
+@use 'colors' as *;
 
 :host {
   display: block;
@@ -8,9 +9,9 @@
   max-width: 820px;
   margin: 36px auto 0;
   padding: 28px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid $color-border;
   border-radius: 16px;
-  background: #ffffff;
+  background: $color-surface;
   box-shadow: 0 8px 30px rgb(15 23 42 / 4%);
 }
 
@@ -19,7 +20,7 @@
 
   h2 {
     margin: 10px 0;
-    color: #172033;
+    color: $color-text;
     font-size: 24px;
     letter-spacing: -0.02em;
   }
@@ -27,14 +28,14 @@
   p {
     max-width: 600px;
     margin: 0;
-    color: #64748b;
+    color: $color-text-muted;
     font-size: 14px;
     line-height: 1.7;
   }
 }
 
 .eyebrow {
-  color: #64748b;
+  color: $color-text-muted;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -45,7 +46,7 @@
   align-items: center;
   gap: 16px;
   padding: 18px 0;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid $color-surface-muted;
 }
 
 .priority__number {
@@ -55,8 +56,8 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 50%;
-  color: #344c7e;
-  background: #edf2fb;
+  color: $color-accent-text;
+  background: $color-accent-bg;
   font-size: 12px;
   font-weight: 700;
 }
@@ -68,7 +69,7 @@
   label {
     display: block;
     margin-bottom: 7px;
-    color: #64748b;
+    color: $color-text-muted;
     font-size: 11px;
     font-weight: 600;
   }
@@ -77,21 +78,21 @@
     box-sizing: border-box;
     width: 100%;
     padding: 10px 12px;
-    border: 1px solid #cbd5e1;
+    border: 1px solid $color-border-strong;
     border-radius: 8px;
     outline: none;
-    color: #334155;
-    background: white;
+    color: $color-text-secondary;
+    background: $color-surface;
     font: inherit;
     font-size: 14px;
 
     &:focus {
-      border-color: #647fca;
+      border-color: $color-accent;
       box-shadow: 0 0 0 3px rgb(100 127 202 / 12%);
     }
 
     &:disabled {
-      background: #f8fafc;
+      background: $color-bg-page;
     }
   }
 }
@@ -101,14 +102,14 @@
   padding: 8px 10px;
   border: 0;
   border-radius: 7px;
-  color: #b45353;
+  color: $color-danger;
   background: transparent;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: #fef2f2;
+    background: $color-error-bg;
   }
 
   &:disabled {
@@ -119,7 +120,7 @@
 
 .review__empty {
   padding: 20px 0;
-  color: #64748b;
+  color: $color-text-muted;
   font-size: 14px;
 }
 
@@ -130,10 +131,10 @@
   gap: 16px;
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid $color-border;
 
   > span {
-    color: #64748b;
+    color: $color-text-muted;
     font-size: 12px;
   }
 }
@@ -145,15 +146,15 @@
   padding: 12px 18px;
   border: 0;
   border-radius: 9px;
-  color: white;
-  background: #263d70;
+  color: $color-surface;
+  background: $color-primary;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    background: #1c2f59;
+    background: $color-primary-hover;
   }
 
   &:disabled {
