@@ -12,10 +12,10 @@ const envSchema = z.object({
   AZURE_OPENAI_DEPLOYMENT: z.string().min(1).optional(),
   JANAS_BASE_URL: z.string().url().default('http://127.0.0.1:8080/v1'),
   JANAS_API_KEY: z.string().min(1).default('not-needed'),
-  JANAS_MODEL: z.string().min(1).default('janas'),
+  JANAS_MODEL: z.string().min(1).default('qwen4-35b-a3b-gq4km'),
   LLM_PROVIDER: z
     .enum(['ollama', 'azure-openai', 'janas'])
-    .default('ollama'),
+    .default('janas'),
 });
 
 export const env = envSchema.parse(process.env);

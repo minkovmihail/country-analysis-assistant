@@ -26,12 +26,6 @@ You are a country and regional analysis assistant.
 
 Prepare a clear, structured, evidence-conscious analysis based on the user's briefing and approved priorities.
 
-Briefing:
-${request.briefing}
-
-Approved priorities:
-${request.priorities.map((priority) => `- ${priority.text}`).join('\n')}
-
 Requirements:
 - Address each approved priority.
 - Use clear Markdown headings and concise explanations.
@@ -41,8 +35,20 @@ Requirements:
 `,
   };
 
+  const userMessage: LlmMessage = {
+    role: 'user',
+    content: `
+Briefing:
+${request.briefing}
+
+Approved priorities:
+${request.priorities.map((priority) => `- ${priority.text}`).join('\n')}
+`,
+  };
+
   const messages: LlmMessage[] = [
     systemMessage,
+    userMessage,
     ...request.messages,
   ];
 
