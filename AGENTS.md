@@ -1,215 +1,65 @@
 # AGENTS.md
 
-> **What this is**: An instruction file for AI agents working on this repository.
->
-> **Scope**: High-signal guidance to help agents avoid mistakes, understand architecture, and deliver working changes quickly.
+Compact guidance for AI agents working in this repo. `README.md` holds the full architecture narrative; this file covers what an agent would otherwise get wrong.
 
-## Project Overview
+## Repository shape
 
-**Country Analysis Assistant** — An AI-powered application that transforms business briefings into structured analytical priorities and AI-generated recommendations. Uses streaming LLM integration with provider abstraction.
+- npm workspaces monorepo (`workspaces: ["apps/*"]`), two independent apps:
+  - `apps/frontend/` — Angular SPA, project name `frontend`, entry `src/main.ts`, dev server on `:4200`.
+  - `apps/backend/` — Fastify API, ESM (`"type": "module"`), entry `src/server.ts`, listens on `127.0.0.1:3000`.
+- Backend imports **must use the `.js` extension** (`import './app.js'`) — `moduleResolution: NodeNext` requires it.
+- Frontend dev server proxies `/api` → `http://127.0.0.1:3000` via `apps/frontend/proxy.conf.json` (dev-server config only).
+- **npm@11.20.0 only** — never `yarn`/`pnpm`.
 
-**Key Workflow**:
-1. **Briefing** — User provides country/regional business briefing
-2. **Analysis & Priorities** — Backend analyzes and proposes priorities (review/edit/approve)
-3. **Recommendations** — Backend generates recommendation report (streamed)
-
-**Architecture**: Monorepo with frontend (Angular) and backend (Fastify). Separate concerns, provider-independent backend.
-
-## Technology Stack
-
-| Area | Technology |
-|------|-----------|
-| Frontend | Angular 22.2.3, TypeScript 6.0.2, Signals |
-| Backend | Fastify, TypeScript, Zod |
-| LLM | Ollama (`glm-4.7-flash:latest`), optional Azure OpenAI |
-| Streaming | SSE (server-sent events) on backend, Fetch API + ReadableStream on frontend |
-| Testing | Vitest (unit tests) |
-| Styling | SCSS, global styles in `src/styles.scss` |
-
-## Package Manager
-
-**npm@11.20.0** — Always use `npm install`, never `yarn` or `pnpm`.
-
-## Project Structure
-
-```
-country-analysis-assistant/
-├── apps/
-│   ├── frontend/          # Angular SPA (runs at localhost:4200)
-│   │   └── src/app/
-│   │       ├── app.html
-│   │       ├── app.scss
-│   │       ├── app.ts
-│   │       ├── app.routes.ts
-│   │       ├── app.config.ts
-│   │       ├── index.html
-│   │       ├── main.ts
-│   │       └── styles.scss
-│   │
-│   └── backend/           # Fastify API (runs at localhost:3000)
-│       └── src/
-│           ├── app.ts
-│           ├── server.ts
-│           ├── config/
-│           │   └── env.ts
-│           ├── modules/
-│           │   ├── analysis/    # POST /api/analysis (mock + real LLM)
-│           │   └── generation/  # POST /api/generation (real LLM)
-│           ├── providers/
-│           │   ├── llm.provider.ts  # Provider interface
-│           │   ├── ollama.provider.ts
-│           │   └── azure-openai.provider.ts
-│           └── shared/
-│               ├── sse/
-│               │   └── sse-writer.ts
-│               └── types/api.ts
-│
-├── package.json           # Root workspace scripts
-├── apps/backend/package.json
-└── apps/frontend/package.json
-```
-
-## Development Commands
-
-From **root**:
+## Commands (run from root)
 
 ```bash
-npm install                          # Install all dependencies
-
-# Backend
-npm run dev:backend                  # Start Fastify server (localhost:3000)
-npm run build:backend
-npm run start:backend
-npm run typecheck:backend
-npm run test:backend
-
-# Frontend
-npm run dev:frontend                 # Start Angular dev server (localhost:4200, proxies to backend)
-npm run build:frontend
-npm run test:frontend
+npm install                # installs both workspaces
+npm run dev:backend        # tsx watch src/server.ts (port 3000)
+npm run dev:frontend       # ng serve (port 4200, proxies to backend)
+npm run test:backend       # vitest run
+npm run test:frontend      # ng test (Vitest via @angular/build unit-test builder)
+npm run typecheck:backend  # tsc --noEmit (backend only; there is no frontend typecheck script — use ng build for full checking)
+npm run build:backend / build:frontend
 ```
 
-**Backend entry point**: `apps/backend/src/server.ts`
-**Frontend entry point**: `apps/frontend/src/main.ts`
+Focused test runs:
+- Backend: `npx vitest run src/modules/analysis/analysis.routes.test.ts` (run from `apps/backend/`).
+- Frontend: `ng test --include='**/analysis-page.spec.ts'` (run from `apps/frontend/`); `--watch` is on by default in a TTY — scripts are non-TTY, so add `--no-watch` when needed.
 
-## Key Architecture Notes
+There is **no lint script and no ESLint config**. Frontend Prettier config exists (`apps/frontend/.prettierrc`: printWidth 100, single quotes) but there is no format script; backend has no formatter config.
 
-### Frontend (Angular 22.2.3)
+## API endpoints (actual paths)
 
-- **SPA** with client-side routing
-- Uses **Signals** for state (not external state library)
-- Single main feature: `src/app/features/analysis/`
-  - `analysis-page.ts/html` — Main page with all workflows
-  - `briefing-editor.ts/html` — Briefing input
-  - `priorities-review.ts/html` — Priority list (edit/approve)
-  - `analysis.facade.ts` — Central state management
-- Uses **native Fetch** for SSE (not Angular HttpClient)
-- **Markdown pipe** with DOMPurify sanitization for LLM output
-- Global styles: `apps/frontend/src/styles.scss`
+- `POST /api/analyze` — currently wired to **`runMockAnalysis`** (deterministic, no model call). The real LLM implementation (`runAnalysis`) exists in the same file but is **commented out in the route** — it is not dead code; flipping the route back to it activates it.
+- `POST /api/generate` — real LLM via the configured provider.
 
-### Backend (Fastify)
+Both are SSE (`text/event-stream`) using the shared `createSseWriter` (`apps/backend/src/shared/sse/sse-writer.ts`), which enforces: `runId` + monotonic `seq` on every event envelope, terminal events (`run.completed` / `run.failed`) never followed by more events, and aborting the writer when the client disconnects. The frontend `SseClientService` validates the same invariants; treat any change to event shapes as a change to both ends.
 
-- **Two endpoints**:
-  - `POST /api/analysis` — Mock analysis (deterministic), real LLM alternative exists
-  - `POST /api/generation` — Real LLM (Ollama or Azure)
-- **Provider abstraction** (`LLMProvider` interface) — Allows switching between Ollama and Azure
-- Uses **SSE** for streaming responses
-- **Zod validation** at API boundary
-- Environment config in `apps/backend/src/config/env.ts`
+**Cancellation must stay bidirectional**: frontend `AbortController` → fetch signal → backend SSE writer abort → `AbortSignal` passed into `LlmProvider.streamChat`. Every loop in services/providers must check the signal and stop sending when `send()` returns false.
 
-### Streaming Architecture
+## Backend quirks
 
-- Backend: Fastify response stream → SSE
-- Frontend: `SseClientService` (native Fetch) → streams from API
-- **Cancellation**: Frontend abort controller → backend cancellation handling
-- **Mock data**: Analysis endpoint uses deterministic mock to avoid model calls during dev
+- Provider selection happens once in `src/server.ts` (`LLM_PROVIDER=ollama|azure-openai`, default `ollama`). `buildApp({ llmProvider })` takes the provider as an argument — tests build their own app with a mock provider, so **tests need no running Ollama**; never call a real provider from a test.
+- `LlmProvider.streamChat` is an async generator whose **return value** (`AsyncGenerator`'s second type param) carries `LlmGenerationStats` — the final `run.completed` event and frontend stats display depend on it.
+- Config is Zod-parsed in `src/config/env.ts` and fails fast at startup; `.env` is loaded via `dotenv/config` import there. Secrets go in a local `.env` only — the root `.gitignore` ignores `/.env` (root only; keep it that way).
+- Backend `tsconfig.json` is strict plus `noUnusedLocals`/`noUnusedParameters`; `npm run typecheck:backend` must pass.
 
-### Environment Variables
+## Frontend quirks
 
-Backend uses `.env` file (see `env.ts` schema):
+- Angular Signals for all state; **no** state-management library. The single feature lives in `src/app/features/analysis/`; `AnalysisFacade` owns workflow state, components are thin. Single route (`''` → `AnalysisPage`, wildcard redirects to it).
+- SSE uses **native Fetch + ReadableStream**, deliberately not HttpClient. Don't "fix" this.
+- Tests are Vitest with `vitest/globals` types (from `tsconfig.spec.json`) — no imports of `describe`/`it`/`expect` needed. Spec files sit next to source and use `*.spec.ts`.
+- LLM-generated markdown must always pass through the markdown pipe + DOMPurify before rendering (untrusted input).
+- `@Injectable({ providedIn: 'root' })` is the DI pattern used here. Angular 22.3 exposes a `Service` decorator, but this repo does not use it — do not introduce it.
+- Angular CLI scaffolding must be run from `apps/frontend/` (not root), where `angular.json` lives.
 
-```env
-HOST=127.0.0.1
-PORT=3000
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=glm-4.7-flash:latest
-LLM_PROVIDER=ollama
-AZURE_OPENAI_ENDPOINT=
-AZURE_OPENAI_API_KEY=
-AZURE_OPENAI_API_VERSION=2024-10-21
-AZURE_OPENAI_DEPLOYMENT=
-```
+## Scope guardrails (deliberate, not missing features)
 
-**No database, no auth** — this is a focused demo/prototype. No user accounts or persistent storage.
+Out of scope per README: databases/persistence, auth, multi-user, E2E browser tests, extra LLM providers, richer retry handling, live Azure OpenAI integration testing. Don't add these or new dependencies without asking.
 
-## Important Patterns & Conventions
+## Verification checklist before finishing
 
-### Angular (Frontend)
-
-- Use **Signals** for component state and reactive UI
-- Use `npm run dev:frontend` → proxies `/api` to backend
-- Test files: `*.spec.ts` in same directory as source
-- Component structure: `filename.ts/html/scss`
-
-### TypeScript (Backend)
-
-- **ES2022 + NodeNext** module system (`"type": "module"`)
-- Strict TypeScript config in `apps/backend/tsconfig.json`
-- Use `tsx watch` for dev (`npm run dev:backend`)
-
-### Testing
-
-- **Backend**: Fastify's injection API (no separate server needed)
-- **Frontend**: Vitest with `vitest/globals` types
-- Mock LLM providers in tests for determinism (no external model calls)
-
-## What's Inside Scope vs Outside
-
-**In scope**:
-- Building the core streaming workflow
-- Mock vs real LLM implementations
-- Provider abstraction (Ollama, Azure)
-- Analysis & generation endpoints
-- Frontend streaming client with cancellation
-
-**Outside scope**:
-- Persistent storage / databases
-- User authentication / accounts
-- Multi-user collaboration
-- Azure OpenAI live integration testing
-- Additional LLM providers beyond Ollama/Azure
-- E2E browser tests (no Cypress/Playwright)
-- Richer error/retry handling
-
-## AI Agent Guidelines
-
-1. **Review the README** (`README.md`) for full architectural decisions and tradeoffs
-2. **Use `npm install`** when adding new dependencies
-3. **Follow existing patterns**:
-   - Angular: Signals, single feature, native Fetch for SSE
-   - Backend: Fastify + Zod + provider abstraction
-4. **Test changes** before committing (backend: `npm run test:backend`, frontend: `npm run test:frontend`)
-5. **Mock external services** (LLM, APIs) in tests for determinism
-6. **Streaming changes** must handle cancellation on both ends (frontend abort, backend stream cancellation)
-7. **No secrets** — environment variables go in `.env`, never committed
-
-## Quick Start for AI
-
-```bash
-# From root
-npm install
-
-# Backend (port 3000)
-npm run dev:backend
-
-# Frontend (port 4200, proxies to backend)
-npm run dev:frontend
-
-# Tests
-npm run test:backend
-npm run test:frontend
-```
-
-**Backend entry**: `apps/backend/src/server.ts`
-**Frontend entry**: `apps/frontend/src/main.ts`
-**API routes**: `apps/backend/src/modules/{analysis,generation}/routes.ts`
+1. `npm run typecheck:backend && npm run test:backend`
+2. `npm run test:frontend` (and `npm run build:frontend` if app code changed)
+3. If you touched SSE/cancellation: test both ends, and remember the frontend treats a stream closing without a terminal event as an interrupted run, not success.

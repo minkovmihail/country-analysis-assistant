@@ -2,14 +2,23 @@ import { buildApp } from './app.js';
 import { env } from './config/env.js';
 import { OllamaProvider } from './providers/ollama.provider.js';
 import { AzureOpenAIProvider } from './providers/azure-openai.provider.js';
+import { JanasProvider } from './providers/janas.provider.js';
 
-const llmProvider =
-  env.LLM_PROVIDER === 'azure-openai'
-    ? createAzureProvider()
-    : new OllamaProvider(
-        env.OLLAMA_BASE_URL,
-        env.OLLAMA_MODEL,
-      );
+function createProvider() {
+  if (env.LLM_PROVIDER === 'azure-openai') {
+    return createAzureProvider();
+  }
+
+  if (env.LLM_PROVIDER === 'janas') {
+    return new JanasProvider({
+      baseUrl: env.JANAS_BASE_URL,
+      apiKey: env.JANAS_API_KEY,
+      model: env.JANAS_MODEL,
+    });
+  }
+
+  return new OllamaProvider(env.OLLAMA_BASE_URL, env.OLLAMA_MODEL);
+}
 
 function createAzureProvider(): AzureOpenAIProvider {
   const {
@@ -37,7 +46,7 @@ function createAzureProvider(): AzureOpenAIProvider {
   });
 }
 
-const app = buildApp({ llmProvider });
+const app = buildApp({ llmProvider: createProvider() });
 
 try {
   await app.listen({

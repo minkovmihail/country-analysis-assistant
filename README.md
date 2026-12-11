@@ -18,9 +18,8 @@ The application is designed as a small, focused project rather than a full enter
 
 | Area                    | Technology                          |
 | ----------------------- | ----------------------------------- |
-| Frontend                | Angular, TypeScript                 |
-| Frontend state          | Angular Signals                     |
-| Backend                 | Fastify, TypeScript                 |
+| Frontend                | Angular 22, TypeScript 6, Signals   |
+| Backend                 | Fastify, TypeScript, Zod            |
 | API validation          | Zod                                 |
 | LLM integration         | Ollama                              |
 | Local model             | `glm-4.7-flash:latest`              |
@@ -31,7 +30,7 @@ The application is designed as a small, focused project rather than a full enter
 | Markdown rendering      | Marked                              |
 | HTML sanitization       | DOMPurify                           |
 | Testing                 | Vitest                              |
-| Development environment | Node.js, npm, VS Code               |
+| Development environment | Node.js, npm                        |
 
 ## 3. Architecture
 
@@ -49,9 +48,16 @@ country-analysis-assistant/
 │   │           │   └── services/
 │   │           └── features/
 │   │               └── analysis/
+│   │                   ├── analysis.facade.ts
+│   │                   ├── analysis.models.ts
+│   │                   ├── analysis-page/
+│   │                   ├── briefing-editor/
+│   │                   └── priorities-review/
 │   │
 │   └── backend/
 │       └── src/
+│           ├── app.ts
+│           ├── server.ts
 │           ├── config/
 │           ├── modules/
 │           │   ├── analysis/
@@ -76,6 +82,8 @@ The frontend is organized around a single analysis feature.
 - **Priorities review:** Allows users to edit, remove, and approve proposed priorities.
 - **Markdown pipe:** Converts generated Markdown into HTML and sanitizes the result before rendering.
 
+The frontend has a single route: `''` renders `AnalysisPage`, and any unknown path redirects to it.
+
 Angular Signals provide lightweight reactive state management without introducing a separate state-management library.
 
 ### Backend
@@ -87,6 +95,8 @@ The backend follows a modular monolith approach.
 - **Providers:** Encapsulate LLM-specific communication.
 - **Shared SSE utility:** Provides a reusable mechanism for sending correctly formatted events.
 - **Configuration:** Centralizes environment variables and validation.
+
+The backend entry point is `apps/backend/src/server.ts`, which selects the configured provider and starts the Fastify server. The frontend entry point is `apps/frontend/src/main.ts`.
 
 The backend is intentionally kept in one deployable application. Separate services or microservices would add operational complexity without providing meaningful benefits for the scope of this project.
 
@@ -170,6 +180,8 @@ The envelope provides:
 A request must finish with either `run.completed` or `run.failed`. No events should follow a terminal event.
 
 The frontend treats a connection closing without a terminal event as an interrupted request, rather than assuming it completed successfully.
+
+The `run.completed` payload of `/api/generate` also carries generation statistics: `completionTokens`, `generationDurationMs`, and `tokensPerSecond`, which the frontend displays after the report is complete.
 
 ## 5. Streaming implementation
 
@@ -364,7 +376,7 @@ In another terminal:
 npm run dev:frontend
 ```
 
-The frontend development server proxies API requests to the backend.
+The frontend development server runs on `http://localhost:4200` and proxies `/api` requests to the backend on port 3000.
 
 ## 9. Testing and quality checks
 
