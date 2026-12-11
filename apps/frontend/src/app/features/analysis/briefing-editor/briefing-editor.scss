@@ -1,4 +1,5 @@
 @use 'colors' as *;
+@use 'ui';
 
 :host {
   display: block;
@@ -13,13 +14,11 @@
 .briefing__intro {
   margin-bottom: 36px;
 
+  // Intentional variant: this eyebrow is 11px (the others are 10px).
   .eyebrow {
     display: inline-block;
     margin-bottom: 16px;
-    color: $color-text-muted;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+    @include ui.eyebrow(11px);
   }
 
   h1 {
@@ -41,11 +40,7 @@
 }
 
 .briefing__form {
-  padding: 28px;
-  border: 1px solid $color-border;
-  border-radius: 16px;
-  background: $color-surface;
-  box-shadow: 0 8px 30px rgb(15 23 42 / 4%);
+  @include ui.card($shadow: true);
 
   label {
     display: block;
@@ -75,15 +70,8 @@
       color: $color-text-subtle;
     }
 
-    &:focus {
-      border-color: $color-accent;
-      box-shadow: 0 0 0 3px rgb(100 127 202 / 12%);
-    }
-
-    &:disabled {
-      background: $color-bg-page;
-      cursor: not-allowed;
-    }
+    @include ui.input-focus;
+    @include ui.input-disabled($cursor: true);
   }
 }
 
@@ -102,30 +90,24 @@
   }
 
   button {
+    // Declarations kept in the original source order so the emitted rule
+    // matches the original exactly: layout, then padding, then the shared
+    // button body, then the button-specific extras.
     display: inline-flex;
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
     gap: 12px;
     padding: 12px 20px;
-    border: 0;
-    border-radius: 9px;
-    color: $color-surface;
-    background: $color-primary;
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
+    @include ui.primary-button-body(14px);
     transition: background 150ms;
 
+    // Guarded hover: this button can be disabled.
     &:hover:not(:disabled) {
       background: $color-primary-hover;
     }
 
-    &:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    @include ui.primary-button-disabled;
   }
 }
 

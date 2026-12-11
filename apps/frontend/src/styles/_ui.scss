@@ -1,0 +1,136 @@
+// ---------------------------------------------------------------------------
+// Shared UI building blocks for the analysis feature components.
+//
+// Mixins only — they emit nothing on their own, so consuming components stay
+// component-scoped and nothing leaks across components. Consumed via
+// `@use 'ui';` + `@include` (Sass include path: src/styles).
+//
+// Every mixin was extracted from declarations that were byte-identical
+// across (at least two of) the three components. Intentional per-component
+// variants are passed as parameters and documented at each definition.
+// ---------------------------------------------------------------------------
+
+@use 'colors';
+
+// Card surface: padding, border, radius, fill.
+//
+// Used by:
+//   analysis-page     .activity, .priorities   ($shadow: false — these never
+//                                               had a box-shadow)
+//   analysis-page     .report                  ($shadow: true)
+//   briefing-editor   .briefing__form          ($shadow: true)
+//   priorities-review .review                  ($shadow: true)
+//
+// $shadow (default false) adds the shared card shadow
+// 0 8px 30px rgb(15 23 42 / 4%), previously inlined at each usage site.
+@mixin card($shadow: false) {
+  padding: 28px;
+  border: 1px solid colors.$color-border;
+  border-radius: 16px;
+  background: colors.$color-surface;
+
+  @if $shadow {
+    box-shadow: 0 8px 30px rgb(15 23 42 / 4%);
+  }
+}
+
+// Eyebrow: the small uppercase kicker above a heading.
+//
+// Used by:
+//   analysis-page     .header-label, .eyebrow  — default 10px
+//   briefing-editor   .briefing__intro .eyebrow — 11px (intentional variant)
+//   priorities-review .eyebrow                 — default 10px
+//
+// $size is the ONLY intentional difference between the usages
+// (briefing-editor's eyebrow is 11px, all others 10px); everything else is
+// identical.
+@mixin eyebrow($size: 10px) {
+  color: colors.$color-text-muted;
+  font-size: $size;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+// Primary action button (filled primary surface, arrow-suffix layout).
+//
+// Used by:
+//   analysis-page     .generate-button
+//   briefing-editor   .briefing__footer button
+//   priorities-review .review__approve
+//
+// The three buttons differ only in:
+//   - padding: 13px 20px (generate) | 12px 20px (briefing) | 12px 18px
+//     (approve) — intentional per-button variants, set at the call site
+//     before including the body mixin
+//   - $font-size: 14px (generate, briefing) | 13px (approve) — intentional
+//   - properties that exist on only ONE of the three are NOT here (kept at
+//     the call site with a comment): margin-top (generate), flex-shrink +
+//     justify-content (briefing), the :not(:disabled) hover guard and the
+//     disabled state (briefing, approve).
+//
+// The mixin body is included AFTER each call site's own declarations so the
+// emitted declaration order matches the original hand-written rules.
+@mixin primary-button-body($font-size) {
+  border: 0;
+  border-radius: 9px;
+  color: colors.$color-surface;
+  background: colors.$color-primary;
+  font: inherit;
+  font-size: $font-size;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+// Convenience wrapper for buttons whose source order allows the full mixin
+// (padding immediately after the layout declarations).
+@mixin primary-button($padding, $font-size) {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: $padding;
+  @include primary-button-body($font-size);
+}
+
+// Primary-button hover fill. Split out because two of the three buttons
+// (briefing, approve) guard it with :not(:disabled) while generate-button's
+// hover is unguarded — the guard is left to the call site.
+@mixin primary-button-hover {
+  &:hover {
+    background: colors.$color-primary-hover;
+  }
+}
+
+// Primary-button disabled state (identical on briefing + approve).
+@mixin primary-button-disabled {
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+// Focused form control: accent border + shared focus ring.
+//
+// Used by:
+//   briefing-editor   .briefing__form textarea
+//   priorities-review .priority__content input
+//
+// Surrounding box model (width, padding, radius, font) differs per control
+// and stays on the selector.
+@mixin input-focus {
+  &:focus {
+    border-color: colors.$color-accent;
+    box-shadow: 0 0 0 3px rgb(100 127 202 / 12%);
+  }
+}
+
+// Disabled form control background (identical on textarea + input).
+// $cursor adds `cursor: not-allowed`, which only the briefing textarea had.
+@mixin input-disabled($cursor: false) {
+  &:disabled {
+    background: colors.$color-bg-page;
+
+    @if $cursor {
+      cursor: not-allowed;
+    }
+  }
+}
